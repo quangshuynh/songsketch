@@ -61,6 +61,12 @@ the page loads but every asset 404s
 - `src/lib/share.js`: packing a song into a link and back out
 - `src/styles.js`: all the visuals
 
+## Test share links offline
+
+Run `node --test tests/share.test.js` from the project root with Node.js 22
+or newer. No package installation is needed. The tests use a synthetic sketch
+and skip the compressed round trip if raw deflate is unavailable.
+
 ## Notes
 
 - The sounds are basic synths, they're for finding the *shape* and melody, not
