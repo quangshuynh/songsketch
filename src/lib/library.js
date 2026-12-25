@@ -65,11 +65,10 @@ export function listSongs() {
 
 export const getSong = (id) => listSongs().find((s) => s.id === id) || null;
 
-/** Insert a song and return the stored entry (with its new id). */
+/** Insert a song and return the stored entry, or null if storage rejected it. */
 export function addSong(song, extra) {
   const row = entry(song, extra);
-  write([row, ...listSongs()]);
-  return row;
+  return write([row, ...listSongs()]) ? row : null;
 }
 
 /** The one demo row, if it's still around. Deleting it lets a fresh one be made. */
@@ -82,12 +81,11 @@ export function updateSong(id, song) {
   if (i === -1) return null;
   const row = { ...songs[i], ...songFields(song), updatedAt: Date.now() };
   songs[i] = row;
-  write(songs);
-  return row;
+  return write(songs) ? row : null;
 }
 
 export function deleteSong(id) {
-  write(listSongs().filter((s) => s.id !== id));
+  return write(listSongs().filter((s) => s.id !== id));
 }
 
 export function duplicateSong(id) {

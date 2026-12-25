@@ -14,13 +14,17 @@ export default function App() {
   const [incoming, setIncoming] = useState(null);
   const [incomingBroken, setIncomingBroken] = useState(false);
 
+  const [saveFailed, setSaveFailed] = useState(false);
   const pending = useRef(null);  // edits not yet written to storage
   const opened = useRef(null);   // the song object as loaded, to skip a pointless first save
 
   const flush = useCallback(() => {
-    if (!pending.current) return;
-    updateSong(pending.current.id, pending.current.song);
+    if (!pending.current) return true;
+    const saved = updateSong(pending.current.id, pending.current.song);
+    setSaveFailed(!saved);
+    if (!saved) return false;
     pending.current = null;
+    return true;
   }, []);
 
   // Autosave, coalesced so typing lyrics doesn't rewrite storage on every key.
@@ -59,33 +63,43 @@ export default function App() {
     const row = getSong(id);
     if (!row) return setSongs(listSongs());
     const song = justTheSong(row);
+    setSaveFailed(false);
     opened.current = song;
     setCurrent({ id, song });
   };
 
   const openNew = (song, extra) => {
     const row = addSong(song, extra);
+    if (!row) {
+      setSaveFailed(true);
+      return false;
+    }
     setSongs(listSongs());
     open(row.id);
+    return true;
   };
 
   const goHome = () => {
-    flush();
+    if (!flush()) return;
     setCurrent(null);
     setSongs(listSongs());
   };
 
   const handleChange = (song) => setCurrent((c) => (c ? { ...c, song } : c));
 
-  const rename = (id, title) => {
-    const row = getSong(id);
-    if (!row) return;
-    updateSong(id, { ...justTheSong(row), title });
+  const refreshLibrary = (result) => {
+    setSaveFailed(!result);
     setSongs(listSongs());
+    return !!result;
   };
 
-  const remove = (id) => { deleteSong(id); setSongs(listSongs()); };
-  const duplicate = (id) => { duplicateSong(id); setSongs(listSongs()); };
+  const rename = (id, title) => {
+    const row = getSong(id);
+    return refreshLibrary(row && updateSong(id, { ...justTheSong(row), title }));
+  };
+
+  const remove = (id) => refreshLibrary(deleteSong(id));
+  const duplicate = (id) => refreshLibrary(duplicateSong(id));
 
   /** Reopen the one saved demo rather than piling up a new copy each time. */
   const openDemo = () => {
@@ -95,10 +109,9 @@ export default function App() {
   };
 
   const acceptIncoming = () => {
-    const song = incoming;
+    if (!openNew(incoming)) return;
     setIncoming(null);
     clearShareHash();
-    openNew(song);
   };
 
   const dismissIncoming = () => {
@@ -108,17 +121,20 @@ export default function App() {
   };
 
   /** Paste box on the home screen: a share link, or an exported JSON config. */
+  const importSong = (song) => openNew(song)
+    ? { ok: true }
+    : { ok: false, error: "Not saved. Check browser storage and try loading again." };
+
   const importText = async (text) => {
     const payload = payloadFromText(text);
     if (payload) {
       const song = await decodeSong(payload);
       if (!song) return { ok: false, error: "That link looks damaged or was cut short. Ask for it again?" };
-      openNew(song);
-      return { ok: true };
+      return importSong(song);
     }
     try {
       const song = normalizeSong(JSON.parse(text));
-      if (song) { openNew(song); return { ok: true }; }
+      if (song) return importSong(song);
     } catch { /* not JSON either */ }
     return { ok: false, error: "That isn't a SongSketch link or config." };
   };
@@ -127,9 +143,11 @@ export default function App() {
     <>
       <style>{CSS}</style>
       {current ? (
-        <Player key={current.id} song={current.song} onChange={handleChange} onBack={goHome} />
+        <Player key={current.id} song={current.song} onChange={handleChange} onBack={goHome}
+          saveFailed={saveFailed} onRetry={flush} />
       ) : (
         <Home
+          saveFailed={saveFailed}
           songs={songs}
           incoming={incoming}
           incomingBroken={incomingBroken}

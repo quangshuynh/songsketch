@@ -12,7 +12,7 @@ const WARM = [240, 184, 98];
 const BG_COLD = [17, 16, 26];
 const BG_WARM = [34, 24, 21];
 
-export default function Player({ song, onChange, onBack }) {
+export default function Player({ song, onChange, onBack, saveFailed, onRetry }) {
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [bar, setBar] = useState(0);
@@ -175,7 +175,12 @@ export default function Player({ song, onChange, onBack }) {
       <div className="ss-topbar">
         <button className="ss-back" onClick={onBack}>← Your songs</button>
         <span className="ss-topbar-sp" />
-        <span className="ss-saved">saved automatically</span>
+        {saveFailed ? (
+          <span role="alert">
+            Unsaved edits. Keep this tab open.{" "}
+            <button className="ss-mini on" onClick={onRetry}>Retry save</button>
+          </span>
+        ) : <span className="ss-saved">saved automatically</span>}
       </div>
 
       <header className="ss-head">
