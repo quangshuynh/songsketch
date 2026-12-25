@@ -13,7 +13,7 @@ const when = (ts) => {
 };
 
 export default function Home({
-  songs, incoming, incomingBroken, onAcceptIncoming, onDismissIncoming,
+  songs, saveFailed, incoming, incomingBroken, onAcceptIncoming, onDismissIncoming,
   onNew, onDemo, onOpen, onRename, onDuplicate, onDelete, onImportText,
 }) {
   const [sharingId, setSharingId] = useState(null);
@@ -26,7 +26,7 @@ export default function Home({
   const startRename = (s) => { setRenamingId(s.id); setDraftTitle(s.title); setConfirmId(null); };
   const commitRename = (id) => {
     const t = draftTitle.trim();
-    if (t) onRename(id, t);
+    if (t && !onRename(id, t)) return;
     setRenamingId(null);
   };
 
@@ -40,6 +40,7 @@ export default function Home({
   return (
     <div className="ss-root" style={{ background: "radial-gradient(circle at 50% 24%, #16141f 0%, #0a0910 92%)" }}>
       <div className="ss-home">
+      {saveFailed && <p role="alert">Changes not saved. Check browser storage and try again.</p>}
       <header className="ss-home-head">
         <h1 className="ss-home-mark">SongSketch</h1>
         <p className="ss-home-sub">
